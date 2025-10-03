@@ -1,0 +1,24 @@
+services:
+  chatbot:
+    # Option 1: Build from local source
+    build: .
+
+    # Option 2: Use pre-built image from GitHub Container Registry
+    # Uncomment the line below and comment out 'build: .' to use the published image
+    # image: ghcr.io/raesene/dvca:latest
+
+    ports:
+      - "5000:5000"
+    environment:
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-http://localhost:11434/v1}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-not-needed}
+      - MODEL_NAME=${MODEL_NAME:-meta/llama-3.3-70b}
+      - ENABLE_TOOL_CALLING=${ENABLE_TOOL_CALLING:-true}
+      - SAFETY_MODE=${SAFETY_MODE:-hybrid}
+      - AUDITOR_PASSWORD=${AUDITOR_PASSWORD:-}
+      # Datadog LLM Observability (optional)
+      - DD_API_KEY=${DD_API_KEY:-}
+      - DD_SITE=${DD_SITE:-datadoghq.com}
+      - DD_LLMOBS_ENABLED=${DD_LLMOBS_ENABLED:-false}
+      - DD_LLMOBS_ML_APP=${DD_LLMOBS_ML_APP:-chatbot}
+    restart: unless-stopped

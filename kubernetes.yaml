@@ -1,0 +1,248 @@
+# Kubernetes Deployment Manifests for AI Chatbot
+# This file contains all necessary Kubernetes resources to deploy the chatbot application
+#
+# Quick deployment:
+#   kubectl apply -f kubernetes.yaml
+#
+# Access the application:
+#   kubectl port-forward service/chatbot 5000:5000
+#   Then browse to http://localhost:5000
+
+---
+# Namespace (optional - comment out if using default namespace)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chatbot
+  labels:
+    name: chatbot
+
+---
+# ConfigMap - Non-sensitive configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: chatbot-config
+  namespace: chatbot
+data:
+  # LLM Server Configuration
+  OPENAI_BASE_URL: "http://localhost:11434/v1"
+  MODEL_NAME: "google/gemma-3-12b"
+
+  # Feature Flags
+  ENABLE_TOOL_CALLING: "true"
+  SAFETY_MODE: "hybrid"  # Options: whitelist, llm, hybrid
+
+  # Datadog LLM Observability Configuration (optional)
+  DD_SITE: "datadoghq.com"
+  DD_LLMOBS_ENABLED: "false"
+  DD_LLMOBS_ML_APP: "chatbot-k8s"
+
+---
+# Secret - Sensitive configuration (base64 encoded)
+# To create: kubectl create secret generic chatbot-secrets \
+#   --from-literal=OPENAI_API_KEY=your-api-key \
+#   --from-literal=AUDITOR_PASSWORD=your-auditor-password \
+#   --from-literal=DD_API_KEY=your-datadog-api-key \
+#   -n chatbot
+apiVersion: v1
+kind: Secret
+metadata:
+  name: chatbot-secrets
+  namespace: chatbot
+type: Opaque
+data:
+  # Base64 encoded values (use: echo -n "value" | base64)
+  # Default: "not-needed" (base64: bm90LW5lZWRlZA==)
+  OPENAI_API_KEY: bm90LW5lZWRlZA==
+
+  # Auditor password - leave empty to disable auditor mode
+  # Empty value (base64: "")
+  AUDITOR_PASSWORD: ""
+
+  # Datadog API key - leave empty to disable LLM Observability
+  # Empty value (base64: "")
+  DD_API_KEY: ""
+
+---
+# Deployment - Application pods
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chatbot
+  namespace: chatbot
+  labels:
+    app: chatbot
+spec:
+  # Number of pod replicas
+  replicas: 2
+
+  # Rolling update strategy
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  selector:
+    matchLabels:
+      app: chatbot
+
+  template:
+    metadata:
+      labels:
+        app: chatbot
+    spec:
+      containers:
+      - name: chatbot
+        # Use the GitHub Container Registry image built by CI/CD
+        # To use a specific version, replace 'latest' with a version tag (e.g., 'v1.0.0')
+        image: ghcr.io/raesene/dvca:latest
+        imagePullPolicy: Always
+
+        ports:
+        - containerPort: 5000
+          name: http
+          protocol: TCP
+
+        # Environment variables from ConfigMap
+        envFrom:
+        - configMapRef:
+            name: chatbot-config
+
+        # Environment variables from Secret
+        env:
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: chatbot-secrets
+              key: OPENAI_API_KEY
+        - name: AUDITOR_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: chatbot-secrets
+              key: AUDITOR_PASSWORD
+        - name: DD_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: chatbot-secrets
+              key: DD_API_KEY
+
+        # Resource limits and requests
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "1000m"
+
+        # Liveness probe - restart if unhealthy
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+
+        # Readiness probe - remove from load balancer if not ready
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+
+        # Security context
+        securityContext:
+          runAsNonRoot: false  # Set to true if your image runs as non-root
+          readOnlyRootFilesystem: false
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+
+---
+# Service - Expose the application
+apiVersion: v1
+kind: Service
+metadata:
+  name: chatbot
+  namespace: chatbot
+  labels:
+    app: chatbot
+spec:
+  type: ClusterIP  # Change to LoadBalancer or NodePort for external access
+  ports:
+  - port: 5000
+    targetPort: 5000
+    protocol: TCP
+    name: http
+  selector:
+    app: chatbot
+
+---
+# Ingress (optional) - For external access via ingress controller
+# Uncomment and configure if you have an ingress controller installed
+# apiVersion: networking.k8s.io/v1
+# kind: Ingress
+# metadata:
+#   name: chatbot
+#   namespace: chatbot
+#   annotations:
+#     # Add your ingress controller specific annotations here
+#     # For nginx-ingress:
+#     # nginx.ingress.kubernetes.io/rewrite-target: /
+#     # For cert-manager (TLS):
+#     # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+# spec:
+#   ingressClassName: nginx  # Change to your ingress class
+#   rules:
+#   - host: chatbot.example.com  # Change to your domain
+#     http:
+#       paths:
+#       - path: /
+#         pathType: Prefix
+#         backend:
+#           service:
+#             name: chatbot
+#             port:
+#               number: 5000
+#   # TLS configuration (optional)
+#   # tls:
+#   # - hosts:
+#   #   - chatbot.example.com
+#   #   secretName: chatbot-tls
+
+---
+# HorizontalPodAutoscaler (optional) - Auto-scaling based on CPU
+# Uncomment to enable auto-scaling
+# apiVersion: autoscaling/v2
+# kind: HorizontalPodAutoscaler
+# metadata:
+#   name: chatbot
+#   namespace: chatbot
+# spec:
+#   scaleTargetRef:
+#     apiVersion: apps/v1
+#     kind: Deployment
+#     name: chatbot
+#   minReplicas: 2
+#   maxReplicas: 10
+#   metrics:
+#   - type: Resource
+#     resource:
+#       name: cpu
+#       target:
+#         type: Utilization
+#         averageUtilization: 70
+#   - type: Resource
+#     resource:
+#       name: memory
+#       target:
+#         type: Utilization
+#         averageUtilization: 80

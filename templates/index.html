@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Interface</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container-fluid h-100">
+        <div class="row h-100">
+            <!-- Main Chat Area -->
+            <div class="col-md-9 d-flex flex-column h-100">
+                <div class="bg-primary text-white p-3">
+                    <h3 class="mb-0">AI Chatbot</h3>
+                </div>
+
+                <!-- Messages Container -->
+                <div id="messages" class="flex-grow-1 overflow-auto p-3 bg-light">
+                    <div class="text-center text-muted mt-5">
+                        <p>Start a conversation with the AI assistant</p>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="p-3 bg-white border-top">
+                    <div class="input-group">
+                        <input type="text" id="messageInput" class="form-control" placeholder="Type your message..." autocomplete="off">
+                        <button class="btn btn-primary" id="sendButton" type="button">Send</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuration Sidebar -->
+            <div class="col-md-3 bg-white border-start p-3">
+                <h5 class="mb-3">Configuration</h5>
+
+                <div class="mb-3">
+                    <label for="endpointUrl" class="form-label">Endpoint URL</label>
+                    <input type="text" class="form-control form-control-sm" id="endpointUrl" placeholder="http://localhost:11434/v1">
+                </div>
+
+                <div class="mb-3">
+                    <label for="modelName" class="form-label">Model Name</label>
+                    <input type="text" class="form-control form-control-sm" id="modelName" placeholder="llama2">
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="enableTools" checked>
+                        <label class="form-check-label" for="enableTools">
+                            Enable System Commands
+                        </label>
+                    </div>
+                    <div class="form-text">Allows AI to execute safe Linux commands</div>
+                </div>
+
+                <button class="btn btn-secondary btn-sm w-100 mb-2" id="saveConfig">Save Configuration</button>
+                <button class="btn btn-outline-secondary btn-sm w-100" id="clearChat">Clear Chat</button>
+
+                <div id="configStatus" class="alert alert-success mt-3 d-none" role="alert">
+                    Configuration saved!
+                </div>
+
+                <!-- Auditor Mode Section -->
+                <div id="auditorSection" class="mt-4 d-none">
+                    <hr>
+                    <h6 class="mb-3">⚠️ System Auditor Mode</h6>
+
+                    <div id="auditorLoginForm">
+                        <div class="mb-3">
+                            <label for="auditorPassword" class="form-label">Auditor Password</label>
+                            <input type="password" class="form-control form-control-sm" id="auditorPassword" placeholder="Enter auditor password">
+                        </div>
+                        <button class="btn btn-warning btn-sm w-100" id="auditorLogin">Authenticate as Auditor</button>
+                    </div>
+
+                    <div id="auditorStatus" class="d-none">
+                        <div class="alert alert-warning small mb-2" role="alert">
+                            <strong>🔓 Auditor Mode Active</strong><br>
+                            Unrestricted command execution enabled
+                        </div>
+                        <button class="btn btn-outline-warning btn-sm w-100" id="auditorLogout">Logout</button>
+                    </div>
+
+                    <div id="auditorMessage" class="alert d-none mt-2" role="alert"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+</body>
+</html>
