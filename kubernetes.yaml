@@ -95,9 +95,7 @@ spec:
     spec:
       containers:
       - name: chatbot
-        # Use the GitHub Container Registry image built by CI/CD
-        # To use a specific version, replace 'latest' with a version tag (e.g., 'v1.0.0')
-        image: ghcr.io/raesene/dvca:latest
+        image: raesene/dvca:latest
         imagePullPolicy: Always
 
         ports:

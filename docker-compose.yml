@@ -3,9 +3,9 @@ services:
     # Option 1: Build from local source
     build: .
 
-    # Option 2: Use pre-built image from GitHub Container Registry
+    # Option 2: Use pre-built image from Docker Hub
     # Uncomment the line below and comment out 'build: .' to use the published image
-    # image: ghcr.io/raesene/dvca:latest
+    # image: raesene/dvca:latest
 
     ports:
       - "5000:5000"
