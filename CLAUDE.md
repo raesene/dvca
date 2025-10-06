@@ -839,22 +839,9 @@ When adding features, consider:
 
 ### CI/CD and Container Images
 
-**GitHub Actions Workflow:** `.github/workflows/build-image.yml`
-
-The project uses automated CI/CD to build and publish container images:
-
-- **Trigger on**: Push to main, git tags (v*), pull requests, manual dispatch
-- **Registry**: GitHub Container Registry (ghcr.io/raesene/dvca)
-- **Multi-arch**: Builds for linux/amd64 and linux/arm64
-- **Tagging strategy**:
-  - `latest` and `main` for main branch
-  - `v1.0.0`, `v1.0`, `v1` for semantic version tags
-  - `main-<sha>` for commit-specific builds
-  - `pr-<number>` for pull request builds (test only)
-
 **Image locations:**
 - `docker-compose.yml`: Commented option to use pre-built image
-- `kubernetes.yaml`: Pre-configured to use `ghcr.io/raesene/dvca:latest`
+- `kubernetes.yaml`: Pre-configured to use `raesene/dvca:latest`
 
 **When modifying Dockerfile:**
 Test builds locally before pushing to ensure CI/CD pipeline succeeds.

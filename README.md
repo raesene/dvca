@@ -609,61 +609,24 @@ Key files:
 - `static/js/chat.js`: Frontend chat logic
 - `static/css/style.css`: Custom styling
 
-### CI/CD Pipeline
-
-The project uses GitHub Actions to automatically build and publish container images to GitHub Container Registry (ghcr.io).
-
-**Workflow:** `.github/workflows/build-image.yml`
-
-**Triggers:**
-- Push to `main` branch → builds and pushes with `latest` and `main` tags
-- Git tags matching `v*` (e.g., `v1.0.0`) → builds and pushes with semantic version tags
-- Pull requests → builds only (no push)
-- Manual workflow dispatch
-
-**Published Images:**
-- Registry: `ghcr.io/raesene/dvca`
-- Tags available:
-  - `latest` - Latest build from main
-  - `main` - Same as latest
-  - `v1.0.0`, `v1.0`, `v1` - Semantic versions (when using git tags)
-  - `main-<sha>` - Commit-specific builds
-  - `pr-<number>` - Pull request builds (not pushed)
-
-**Multi-architecture Support:**
-The workflow builds images for both `linux/amd64` and `linux/arm64` architectures.
-
-**Creating a Release:**
-```bash
-# Tag a release
-git tag -a v1.0.0 -m "Release version 1.0.0"
-git push origin v1.0.0
-
-# GitHub Actions will automatically build and push:
-# - ghcr.io/raesene/dvca:v1.0.0
-# - ghcr.io/raesene/dvca:v1.0
-# - ghcr.io/raesene/dvca:v1
-# - ghcr.io/raesene/dvca:latest
-```
-
 **Using Pre-built Images:**
 
 Docker Compose:
 ```yaml
 # Uncomment in docker-compose.yml:
-image: ghcr.io/raesene/dvca:latest
+image: raesene/dvca:latest
 ```
 
 Kubernetes:
 ```yaml
 # Already configured in kubernetes.yaml:
-image: ghcr.io/raesene/dvca:latest
+image: raesene/dvca:latest
 ```
 
 Docker CLI:
 ```bash
-docker pull ghcr.io/raesene/dvca:latest
-docker run -p 5000:5000 ghcr.io/raesene/dvca:latest
+docker pull raesene/dvca:latest
+docker run -p 5000:5000 raesene/dvca:latest
 ```
 
 ## License
